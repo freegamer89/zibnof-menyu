@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zibnof Coffee &amp; Zibnoshi — QR Menyu</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg: #faf6f0;
+      --card: #ffffff;
+      --ink: #241911;
+      --muted: #6f5d4f;
+      --accent: #b86f2c;
+      --accent-dark: #8f521c;
+      --line: #eadfce;
+      --sushi-accent: #1d5b42;
+      --sushi-accent-dark: #14402e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+      padding-bottom: 92px;
+    }
+    body.sushi-mode {
+      --bg: #f3f7f4;
+      --accent: var(--sushi-accent);
+      --accent-dark: var(--sushi-accent-dark);
+      --line: #d6e4dc;
+      --ink: #13221a;
+      --muted: #4b6155;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-accent:hover { background: var(--accent-dark); }
+    .btn-accent:active { transform: scale(0.97); }
+    .pill-active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .size-btn-active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .modal-backdrop {
+      background: rgba(15, 10, 6, 0.55);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b" style="background: rgba(250, 246, 240, 0.94); border-color: var(--line); backdrop-filter: blur(10px);" id="siteHeader">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="brandLogo" class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-lg shrink-0 shadow-sm" style="background: linear-gradient(135deg, #c97f36, #7a4114);">
+            Z
+          </div>
+          <div class="min-w-0">
+            <h1 id="brandTitle" class="text-lg font-extrabold tracking-tight leading-none truncate">ZIBNOF Coffee</h1>
+            <p id="brandSubtitle" class="text-xs mt-1 truncate" style="color: var(--muted);">Rəqəmsal QR Menyu · Bütün qiymətlər AZN</p>
+          </div>
+        </div>
+        <a href="tel:+994994908686" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-full border bg-white hover:bg-stone-50 transition" style="border-color: var(--line); color: var(--ink);">
+          Zəng et
+        </a>
+      </div>
+
+      <!-- Brand Switcher -->
+      <div class="mt-3 p-1 rounded-2xl grid grid-cols-2 gap-1" style="background: var(--line);">
+        <button id="tabCoffee" type="button" class="py-2 px-3 rounded-xl text-sm font-bold transition shadow-sm bg-white" style="color: var(--ink);">
+          ☕ Zibnof Coffee
+        </button>
+        <button id="tabSushi" type="button" class="py-2 px-3 rounded-xl text-sm font-bold transition" style="color: var(--muted);">
+          🍣 Zibnoshi
+        </button>
+      </div>
+
+      <!-- Search -->
+      <div class="mt-3 relative">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="İçki və ya set axtar..."
+          class="w-full rounded-xl border bg-white pl-10 pr-9 py-2.5 text-sm outline-none focus:ring-2"
+          style="border-color: var(--line); color: var(--ink);"
+        />
+        <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--muted);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center hover:bg-stone-200" style="color: var(--muted);" aria-label="Axtarışı təmizlə">✕</button>
+      </div>
+
+      <!-- Category Pills -->
+      <div id="categoryBar" class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-4 pt-4">
+    <!-- Hero Notice -->
+    <div id="heroBanner" class="mb-4 rounded-2xl p-4 text-white shadow-sm" style="background: linear-gradient(135deg, #2b1d12 0%, #6e3d17 100%);">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 mb-1.5">Rəsmi QR Menyu</span>
+          <h2 id="heroTitle" class="text-base font-bold leading-snug">Ölçünü seçin, qiyməti dərhal görün</h2>
+          <p id="heroDesc" class="text-xs text-white/80 mt-1 leading-relaxed">Hər bir içki üçün S / M / L ölçüsünə toxunun və istəsəniz siyahıya əlavə edib kassada və ya WhatsApp-da göstərin.</p>
+        </div>
+        <div id="heroEmoji" class="text-3xl leading-none select-none shrink-0">☕</div>
+      </div>
+    </div>
+
+    <!-- Menu Grid -->
+    <div id="menuList" class="space-y-3"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-12 px-4">
+      <div class="text-3xl mb-2">🔍</div>
+      <p class="font-bold text-base">Heç nə tapılmadı</p>
+      <p class="text-xs mt-1" style="color: var(--muted);">Başqa sözlə axtarın və ya axtarışı təmizləyin.</p>
+      <button id="resetFiltersBtn" type="button" class="mt-3 px-4 py-2 rounded-xl text-sm font-semibold btn-accent">Bütün menyunu göstər</button>
+    </div>
+
+    <!-- Footer Info -->
+    <footer class="mt-8 mb-4 rounded-2xl border bg-white p-4 text-center" style="border-color: var(--line);">
+      <p class="font-bold text-sm">Zibnof Coffee &amp; Zibnoshi</p>
+      <p class="text-xs mt-1" style="color: var(--muted);">Əlaqə / Sifariş: <a href="tel:+994994908686" class="font-semibold underline">+994 99 490 86 86</a></p>
+      <p class="text-[11px] mt-2" style="color: var(--muted);">QR ilə sifariş zamanı zəhmət olmasa kassada personalımıza məlumat verin. Bütün qiymətlər AZN ilə göstərilib.</p>
+    </footer>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div id="cartBar" class="hidden fixed bottom-0 left-0 right-0 z-40 px-4 pb-4 pt-2 pointer-events-none">
+    <div class="max-w-lg mx-auto pointer-events-auto">
+      <button id="openCartBtn" type="button" class="w-full btn-accent rounded-2xl px-4 py-3.5 shadow-lg flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="cartCountBadge" class="w-7 h-7 rounded-full bg-white/20 text-sm font-extrabold flex items-center justify-center">0</span>
+          <span class="text-sm font-bold">Seçimlərimə bax</span>
+        </div>
+        <span id="cartTotalBar" class="text-base font-extrabold">0.00 AZN</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div id="cartModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--line);">
+        <div>
+          <h3 class="text-base font-extrabold">Sifariş siyahım</h3>
+          <p class="text-xs" style="color: var(--muted);">Kassada göstərin və ya WhatsApp-a göndərin</p>
+        </div>
+        <button id="closeCartBtn" type="button" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 font-bold text-sm flex items-center justify-center" aria-label="Bağla">✕</button>
+      </div>
+      <div id="cartItemsContainer" class="p-4 overflow-y-auto flex-1 space-y-2.5"></div>
+      <div class="p-4 border-t bg-stone-50 space-y-2.5" style="border-color: var(--line);">
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-semibold" style="color: var(--muted);">Ümumi məbləğ</span>
+          <span id="cartTotalModal" class="text-lg font-extrabold">0.00 AZN</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="copyOrderBtn" type="button" class="py-3 px-3 rounded-xl border bg-white text-sm font-bold hover:bg-stone-100 transition" style="border-color: var(--line); color: var(--ink);">
+            Siyahını kopyala
+          </button>
+          <a id="whatsappOrderLink" href="https://wa.me/994994908686" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl text-sm font-bold text-white text-center transition" style="background: #1ea952;">
+            WhatsApp ilə göndər
+          </a>
+        </div>
+        <button id="clearCartBtn" type="button" class="w-full py-2 text-xs font-semibold text-red-600 hover:underline">
+          Siyahını təmizlə
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg" style="background: #1f1f1f;"></div>
+
+  <script>
+    const COFFEE_MENU = [
+      // İsti Qəhvələr
+      { id: "c1", brand: "coffee", category: "İsti Qəhvələr", name: "Espresso", desc: "Təmiz və güclü klassik espresso", icon: "☕", sizes: { S: 3.00, M: 4.00, L: 4.50 } },
+      { id: "c2", brand: "coffee", category: "İsti Qəhvələr", name: "Turkish Coffee", desc: "Ənənəvi Türk qəhvəsi", icon: "🫖", sizes: { S: 4.50 } },
+      { id: "c3", brand: "coffee", category: "İsti Qəhvələr", name: "Affogato", desc: "İsti espresso və dondurma ahəngi", icon: "🍨", sizes: { S: 3.90, M: 5.50, L: 6.10 } },
+      { id: "c4", brand: "coffee", category: "İsti Qəhvələr", name: "Latte", desc: "Espresso və yumşaq südlü köpük", icon: "🥛", sizes: { S: 5.00, M: 6.50, L: 7.20 } },
+      { id: "c5", brand: "coffee", category: "İsti Qəhvələr", name: "Americano", desc: "Espresso və isti su balansı", icon: "☕", sizes: { S: 3.90, M: 4.90, L: 5.50 } },
+      { id: "c6", brand: "coffee", category: "İsti Qəhvələr", name: "Spanish Latte", desc: "Şirin qatılaşdırılmış süd ilə latte", icon: "✨", sizes: { S: 5.60, M: 6.40, L: 7.20 } },
+      { id: "c7", brand: "coffee", category: "İsti Qəhvələr", name: "Cappuccino", desc: "Klassik qalın köpüklü kapuçino", icon: "☕", sizes: { S: 4.90, M: 5.50, L: 6.20 } },
+      { id: "c8", brand: "coffee", category: "İsti Qəhvələr", name: "Cortado", desc: "Bərabər nisbətdə espresso və isti süd", icon: "☕", sizes: { S: 4.10 } },
+      { id: "c9", brand: "coffee", category: "İsti Qəhvələr", name: "Caramel Macchiato", desc: "Vanil və karamel souslu espresso", icon: "🍯", sizes: { S: 5.90, M: 6.60, L: 7.50 } },
+      { id: "c10", brand: "coffee", category: "İsti Qəhvələr", name: "Mocha", desc: "Espresso, şokolad və süd qarışığı", icon: "🍫", sizes: { S: 5.60, M: 6.20, L: 7.20 } },
+      { id: "c11", brand: "coffee", category: "İsti Qəhvələr", name: "Flat White", desc: "İkiqat espresso və incə mikro-köpük", icon: "☕", sizes: { S: 5.00, M: 6.50, L: 7.70 } },
+      { id: "c12", brand: "coffee", category: "İsti Qəhvələr", name: "Raf Coffee", desc: "Qaymaqlı və vanilli yumşaq qəhvə", icon: "☁️", sizes: { S: 5.60, M: 6.60, L: 7.40 } },
+
+      // Soyuq Qəhvələr
+      { id: "c13", brand: "coffee", category: "Soyuq Qəhvələr", name: "Ice Caramel", desc: "Buzlu karamel qəhvə", icon: "🧊", sizes: { S: 5.50, M: 6.50, L: 7.20 } },
+      { id: "c14", brand: "coffee", category: "Soyuq Qəhvələr", name: "Frappuccino", desc: "Buzla çırpılmış kremli qəhvə", icon: "🥤", sizes: { S: 5.50, M: 6.70, L: 7.20 } },
+      { id: "c15", brand: "coffee", category: "Soyuq Qəhvələr", name: "Ice Spanish", desc: "Soyuq Spanish Latte", icon: "🧊", sizes: { S: 5.60, M: 6.40, L: 7.20 } },
+      { id: "c16", brand: "coffee", category: "Soyuq Qəhvələr", name: "Ice Mocha", desc: "Şokoladlı buzlu qəhvə", icon: "🍫", sizes: { S: 5.40, M: 5.90, L: 6.70 } },
+      { id: "c17", brand: "coffee", category: "Soyuq Qəhvələr", name: "Iced Latte", desc: "Buz, süd və espresso", icon: "🥛", sizes: { S: 4.90, M: 5.50, L: 6.20 } },
+      { id: "c18", brand: "coffee", category: "Soyuq Qəhvələr", name: "Iced Americano", desc: "Sərinləşdirici buzlu amerikano", icon: "🧊", sizes: { S: 4.00, M: 4.90, L: 5.50 } },
+      { id: "c19", brand: "coffee", category: "Soyuq Qəhvələr", name: "Iced Macchiato", desc: "Laylı soyuq macchiato", icon: "🍯", sizes: { S: 5.50, M: 6.50, L: 7.20 } },
+      { id: "c20", brand: "coffee", category: "Soyuq Qəhvələr", name: "Iced Espresso", desc: "Buz üzərində təmiz espresso", icon: "🧊", sizes: { S: 3.00, M: 4.00, L: 4.50 } },
+
+      // Soyuq İçkilər & Çay
+      { id: "c21", brand: "coffee", category: "İçkilər & Çay", name: "Ice Tea", desc: "Sərin ev sayağı buzlu çay", icon: "🍑", sizes: { S: 4.90, M: 5.50, L: 6.20 } },
+      { id: "c22", brand: "coffee", category: "İçkilər & Çay", name: "Bubble Tea", desc: "Tapioka topları ilə sərin içki", icon: "🧋", sizes: { M: 6.50 } },
+      { id: "c23", brand: "coffee", category: "İçkilər & Çay", name: "Lemonade", desc: "Təravətli limonad", icon: "🍋", sizes: { S: 4.90, M: 5.50, L: 6.20 } },
+      { id: "c24", brand: "coffee", category: "İçkilər & Çay", name: "Dondurma", desc: "Təzə dondurma porsiyası", icon: "🍦", sizes: { M: 4.50 } },
+      { id: "c25", brand: "coffee", category: "İçkilər & Çay", name: "Hot Chocolate", desc: "İsti və qatı şokoladlı içki", icon: "🍫", sizes: { S: 5.00, M: 5.90, L: 6.20 } },
+      { id: "c26", brand: "coffee", category: "İçkilər & Çay", name: "Kokteyl", desc: "Xüsusi təravətləndirici kokteyl", icon: "🍹", sizes: { S: 5.90, M: 7.60, L: 9.40 } },
+      { id: "c27", brand: "coffee", category: "İçkilər & Çay", name: "Qara Çay", desc: "Dəmli qara çay (stəkan və ya çaynik)", icon: "🫖", sizes: { S: 1.00, M: 2.00, L: 2.50, "Çaynik": 5.00 } },
+      { id: "c28", brand: "coffee", category: "İçkilər & Çay", name: "Jasmin Çay", desc: "Ətirli jasmin çayı", icon: "🌼", sizes: { S: 1.50, M: 2.00, L: 2.50, "Çaynik": 6.00 } },
+      { id: "c29", brand: "coffee", category: "İçkilər & Çay", name: "Yaşıl Çay", desc: "Yumşaq yaşıl çay", icon: "🍵", sizes: { S: 1.50, M: 2.00, L: 2.50, "Çaynik": 6.00 } },
+
+      // Əlavələr
+      { id: "c30", brand: "coffee", category: "Əlavələr", name: "Fərqli dadda siroplar", desc: "İçkinizə əlavə dad qatmaq üçün", icon: "🧴", sizes: { "Ədəd": 1.50 } },
+      { id: "c31", brand: "coffee", category: "Əlavələr", name: "Çırpılmış krem", desc: "İsti və soyuq qəhvələr üçün krem", icon: "🍦", sizes: { "Ədəd": 1.00 } },
+      { id: "c32", brand: "coffee", category: "Əlavələr", name: "Əlavə bir shot espresso", desc: "Daha güclü dad üçün ekstra shot", icon: "⚡", sizes: { "Ədəd": 2.00 } }
+    ];
+
+    const SUSHI_MENU = [
+      { id: "s1", brand: "sushi", category: "Populyar Setlər", name: "Soyuq Set (32 ədəd)", desc: "8 Filadelfia, 8 Fresh Roll, 8 Kappa Maki, 8 California", icon: "🍣", sizes: { "Set": 29.00 } },
+      { id: "s2", brand: "sushi", category: "Populyar Setlər", name: "70 ədəd Set", desc: "8 Baking Roll, 30 Hot Roll, 8 Kappa Maki, 8 Crab Maki, 8 Saki Maki, 8 California", icon: "🍱", sizes: { "Set": 32.00 } },
+      { id: "s3", brand: "sushi", category: "Populyar Setlər", name: "Zibnoshi Set (68 ədəd)", desc: "California, Crispy Roll, Baking Roll, Hot Shrimp, Hot Chicken, Fresh, Kappa, Filadelfia", icon: "👑", sizes: { "Set": 59.00 } },
+      { id: "s4", brand: "sushi", category: "Populyar Setlər", name: "Set 4 — Dragon Set (32 ədəd)", desc: "Dragon Roll, Cheese Roll, Hot Salmon, Hot Dragon", icon: "🐉", sizes: { "Set": 42.00 } },
+
+      { id: "s5", brand: "sushi", category: "İsti & Bişmiş Setlər", name: "Hot Menu (40 ədəd)", desc: "10 Hot Salmon, 10 Hot Crab, 10 Hot Shrimp, 10 Hot Chicken Roll", icon: "🔥", sizes: { "Set": 29.00 } },
+      { id: "s6", brand: "sushi", category: "İsti & Bişmiş Setlər", name: "Set 1 — İsi Set (60 ədəd)", desc: "Baking Roll, Hot California, Dragon Roll, Hot Salmon, Hot Chicken Roll, Hot Shrimp", icon: "🔥", sizes: { "Set": 52.00 } },
+      { id: "s7", brand: "sushi", category: "İsti & Bişmiş Setlər", name: "Set 2 — Classic Set (42 ədəd)", desc: "Filadelfia, Californiya, Dragon Roll, Spicy Krevetka, Hot Shrimp", icon: "🥢", sizes: { "Set": 42.00 } },
+      { id: "s8", brand: "sushi", category: "İsti & Bişmiş Setlər", name: "Set 3 — Baked Set (24 ədəd)", desc: "Baking Roll, Hot Crab Baked, Spicy Roll", icon: "♨️", sizes: { "Set": 27.00 } },
+
+      { id: "s9", brand: "sushi", category: "Mix Setlər", name: "Mix 1 Set (34 ədəd)", desc: "8 Baking Roll, 10 Hot Shrimp, 8 California, 8 Fresh Roll", icon: "🍱", sizes: { "Set": 32.00 } },
+      { id: "s10", brand: "sushi", category: "Mix Setlər", name: "Mix 2 Set (52 ədəd)", desc: "Hot Crab, Crab Maki, Crispy Roll, Hot Shrimp, California, Kappa Maki", icon: "🍱", sizes: { "Set": 39.00 } },
+      { id: "s11", brand: "sushi", category: "Mix Setlər", name: "Mix 3 Set (32 ədəd)", desc: "8 Kappa Maki, 8 Crab Maki, 8 Saki Maki, 8 California", icon: "🍱", sizes: { "Set": 32.00 } },
+      { id: "s12", brand: "sushi", category: "Mix Setlər", name: "Mix 4 Set — Set 5 (34 ədəd)", desc: "California, Alaska, Crab Maki, Hot Crab", icon: "🍱", sizes: { "Set": 30.00 } },
+      { id: "s13", brand: "sushi", category: "Mix Setlər", name: "Mix 5 Set — Set 6 (34 ədəd)", desc: "Filadelfia, California, Spicy Krevetka, Spicy Salmon", icon: "🍱", sizes: { "Set": 37.00 } },
+      { id: "s14", brand: "sushi", category: "Mix Setlər", name: "Mix 6 Set — Set 7 (44 ədəd)", desc: "Filadelfia, California, Baking Roll, Spicy Krevetka, Hot Chicken Roll", icon: "🍱", sizes: { "Set": 37.00 } },
+      { id: "s15", brand: "sushi", category: "Mix Setlər", name: "Mix 7 Set — Set 8 (32 ədəd)", desc: "Hot Filadelfia, Hot Salmon, Saki Maki, Spicy Krevetka", icon: "🍱", sizes: { "Set": 34.00 } },
+
+      // Soyuq Rollar
+      { id: "r1", brand: "sushi", category: "Soyuq Rollar", name: "Philadelphia", desc: "8 ədəd · Klassik soyuq roll", icon: "🍣", sizes: { "Porsiya": 12.00 } },
+      { id: "r2", brand: "sushi", category: "Soyuq Rollar", name: "California", desc: "8 ədəd · Soyuq roll", icon: "🍣", sizes: { "Porsiya": 10.00 } },
+      { id: "r3", brand: "sushi", category: "Soyuq Rollar", name: "Chicken Roll", desc: "8 ədəd · Toyuqlu soyuq roll", icon: "🍣", sizes: { "Porsiya": 10.00 } },
+      { id: "r4", brand: "sushi", category: "Soyuq Rollar", name: "Crispy Roll", desc: "8 ədəd · Xırtıldayan roll", icon: "🍣", sizes: { "Porsiya": 11.00 } },
+      { id: "r5", brand: "sushi", category: "Soyuq Rollar", name: "Baking Roll", desc: "8 ədəd · Bişmiş roll", icon: "🍣", sizes: { "Porsiya": 9.00 } },
+      { id: "r6", brand: "sushi", category: "Soyuq Rollar", name: "Fresh Roll", desc: "8 ədəd · Təravətli roll", icon: "🍣", sizes: { "Porsiya": 11.00 } },
+      { id: "r7", brand: "sushi", category: "Soyuq Rollar", name: "Alaska", desc: "Soyuq roll", icon: "🍣", sizes: { "Porsiya": 11.00 } },
+      { id: "r8", brand: "sushi", category: "Soyuq Rollar", name: "Chukka Roll", desc: "Yosun salatlı roll", icon: "🍣", sizes: { "Porsiya": 15.00 } },
+      { id: "r9", brand: "sushi", category: "Soyuq Rollar", name: "Cheese Roll", desc: "Pendirli roll", icon: "🧀", sizes: { "Porsiya": 12.00 } },
+      { id: "r10", brand: "sushi", category: "Soyuq Rollar", name: "Snow Roll", desc: "Yumşaq roll", icon: "🍣", sizes: { "Porsiya": 8.00 } },
+
+      // Maki
+      { id: "m1", brand: "sushi", category: "Maki", name: "Crab Maki", desc: "Krablı maki roll", icon: "🍙", sizes: { "Porsiya": 7.00 } },
+      { id: "m2", brand: "sushi", category: "Maki", name: "Kappa Maki", desc: "Xiyarlı maki roll", icon: "🥒", sizes: { "Porsiya": 6.00 } },
+      { id: "m3", brand: "sushi", category: "Maki", name: "Saki Maki", desc: "Qızılbalıqlı maki roll", icon: "🍙", sizes: { "Porsiya": 8.00 } },
+
+      // İsti & Bişmiş Rollar
+      { id: "h1", brand: "sushi", category: "İsti Rollar", name: "Hot Chicken Roll", desc: "İsti toyuqlu roll", icon: "🔥", sizes: { "Porsiya": 9.00 } },
+      { id: "h2", brand: "sushi", category: "İsti Rollar", name: "Spicy Krevetka", desc: "Acılı krevetkalı roll", icon: "🌶️", sizes: { "Porsiya": 11.00 } },
+      { id: "h3", brand: "sushi", category: "İsti Rollar", name: "Dragon Roll", desc: "Xüsusi Dragon roll", icon: "🐉", sizes: { "Porsiya": 14.00 } },
+      { id: "h4", brand: "sushi", category: "İsti Rollar", name: "Hot Salmon", desc: "İsti qızılbalıqlı roll", icon: "🔥", sizes: { "Porsiya": 12.00 } },
+      { id: "h5", brand: "sushi", category: "İsti Rollar", name: "Hot Shrimp", desc: "İsti krevetkalı roll", icon: "🍤", sizes: { "Porsiya": 11.00 } },
+      { id: "h6", brand: "sushi", category: "İsti Rollar", name: "Hot Crab", desc: "İsti krablı roll", icon: "🔥", sizes: { "Porsiya": 9.00 } },
+      { id: "h7", brand: "sushi", category: "İsti Rollar", name: "Hot Californiya", desc: "İsti California roll", icon: "🔥", sizes: { "Porsiya": 10.00 } },
+      { id: "h8", brand: "sushi", category: "İsti Rollar", name: "Hot Phila", desc: "İsti Philadelphia roll", icon: "🔥", sizes: { "Porsiya": 13.00 } },
+      { id: "h9", brand: "sushi", category: "İsti Rollar", name: "Hot Dragon", desc: "İsti Dragon roll", icon: "🐉", sizes: { "Porsiya": 14.00 } },
+      { id: "h10", brand: "sushi", category: "İsti Rollar", name: "Baking Salmon", desc: "Sobada bişmiş qızılbalıqlı roll", icon: "♨️", sizes: { "Porsiya": 13.00 } },
+      { id: "h11", brand: "sushi", category: "İsti Rollar", name: "Spicy Salmon", desc: "Acılı qızılbalıqlı roll", icon: "🌶️", sizes: { "Porsiya": 14.00 } },
+      { id: "h12", brand: "sushi", category: "İsti Rollar", name: "Baking Californiya", desc: "Sobada bişmiş California roll", icon: "♨️", sizes: { "Porsiya": 12.00 } },
+
+      // İsti Yeməklər & Noodle
+      { id: "w1", brand: "sushi", category: "İsti Yeməklər", name: "Tom Yam", desc: "Ənənəvi Asiya şorbası", icon: "🍲", sizes: { "Porsiya": 10.00 } },
+      { id: "w2", brand: "sushi", category: "İsti Yeməklər", name: "Midia", desc: "Xüsusi sousda midiya", icon: "🦪", sizes: { "Porsiya": 12.00 } },
+      { id: "w3", brand: "sushi", category: "İsti Yeməklər", name: "Fried Rice Chicken", desc: "Toyuqlu qızardılmış düyü", icon: "🍚", sizes: { "Porsiya": 10.00 } },
+      { id: "w4", brand: "sushi", category: "İsti Yeməklər", name: "Fried Rice Shrimp", desc: "Krevetkalı qızardılmış düyü", icon: "🍚", sizes: { "Porsiya": 12.00 } },
+      { id: "w5", brand: "sushi", category: "İsti Yeməklər", name: "Fried Rice Salmon", desc: "Qızılbalıqlı qızardılmış düyü", icon: "🍚", sizes: { "Porsiya": 12.00 } },
+      { id: "w6", brand: "sushi", category: "İsti Yeməklər", name: "Fried Noodle Chicken", desc: "Toyuqlu əriştə (noodle)", icon: "🍜", sizes: { "Porsiya": 10.00 } },
+      { id: "w7", brand: "sushi", category: "İsti Yeməklər", name: "Fried Noodle Shrimp", desc: "Krevetkalı əriştə (noodle)", icon: "🍜", sizes: { "Porsiya": 12.00 } },
+      { id: "w8", brand: "sushi", category: "İsti Yeməklər", name: "Fried Noodle Salmon", desc: "Qızılbalıqlı əriştə (noodle)", icon: "🍜", sizes: { "Porsiya": 12.00 } },
+      { id: "w9", brand: "sushi", category: "İsti Yeməklər", name: "Kungpao", desc: "Asiya sayağı Kungpao", icon: "🥘", sizes: { "Porsiya": 12.00 } },
+      { id: "w10", brand: "sushi", category: "İsti Yeməklər", name: "Nikudzaga", desc: "İsti ətli və tərəvəzli yemək", icon: "🥔", sizes: { "Porsiya": 5.00 } },
+      { id: "w11", brand: "sushi", category: "İsti Yeməklər", name: "Plane Rice", desc: "Sadə buxarda düyü", icon: "🍚", sizes: { "Porsiya": 3.00 } },
+
+      // Qəlyanaltılar
+      { id: "q1", brand: "sushi", category: "Qəlyanaltılar", name: "Sweet Spicy Shrimp", desc: "Şirin-acılı krevetka", icon: "🍤", sizes: { "Porsiya": 8.00 } },
+      { id: "q2", brand: "sushi", category: "Qəlyanaltılar", name: "Chicken Wings", desc: "Toyuq qanadları", icon: "🍗", sizes: { "Porsiya": 10.00 } },
+      { id: "q3", brand: "sushi", category: "Qəlyanaltılar", name: "Calamari", desc: "Qızardılmış kalmar halqaları", icon: "🦑", sizes: { "Porsiya": 8.00 } },
+      { id: "q4", brand: "sushi", category: "Qəlyanaltılar", name: "Deep-Fried Shrimp", desc: "Xırtıldayan krevetka", icon: "🍤", sizes: { "Porsiya": 7.00 } },
+      { id: "q5", brand: "sushi", category: "Qəlyanaltılar", name: "Onion Rings", desc: "Qızardılmış soğan halqaları", icon: "🧅", sizes: { "Porsiya": 6.00 } },
+      { id: "q6", brand: "sushi", category: "Qəlyanaltılar", name: "Sushi Burger", desc: "Suşi üslubunda burger", icon: "🍔", sizes: { "Ədəd": 11.00 } },
+      { id: "q7", brand: "sushi", category: "Qəlyanaltılar", name: "Hot-Dog Sushi", desc: "Suşi üslubunda hot-doq", icon: "🌭", sizes: { "Ədəd": 12.00 } },
+      { id: "q8", brand: "sushi", category: "Qəlyanaltılar", name: "Edamame", desc: "Buxarda bişmiş edamame", icon: "🫛", sizes: { "Porsiya": 7.00 } },
+
+      // Salatlar
+      { id: "sl1", brand: "sushi", category: "Salatlar", name: "Salmon Salad", desc: "Qızılbalıqlı salat", icon: "🥗", sizes: { "Porsiya": 8.00 } },
+      { id: "sl2", brand: "sushi", category: "Salatlar", name: "Shrimp Salad", desc: "Krevetkalı salat", icon: "🥗", sizes: { "Porsiya": 8.00 } },
+      { id: "sl3", brand: "sushi", category: "Salatlar", name: "Chicken Salad", desc: "Toyuqlu salat", icon: "🥗", sizes: { "Porsiya": 7.00 } },
+
+      // Sərin İçkilər (Zibnoshi)
+      { id: "d1", brand: "sushi", category: "Sərin İçkilər", name: "Mix Lemonade", desc: "Təravətli qarışıq limonad", icon: "🍋", sizes: { "Stəkan": 10.00 } },
+      { id: "d2", brand: "sushi", category: "Sərin İçkilər", name: "Cappy (200 ml)", desc: "Meyvə şirəsi", icon: "🧃", sizes: { "200 ml": 1.00 } },
+      { id: "d3", brand: "sushi", category: "Sərin İçkilər", name: "Coca-Cola", desc: "Soyuq qazlı içki", icon: "🥤", sizes: { "0.3 L": 1.50, "Banka 0.33 L": 2.50 } },
+      { id: "d4", brand: "sushi", category: "Sərin İçkilər", name: "Coca-Cola Zero", desc: "Şəkərsiz soyuq içki", icon: "🥤", sizes: { "Banka 0.33 L": 2.50 } },
+      { id: "d5", brand: "sushi", category: "Sərin İçkilər", name: "Sprite", desc: "Soyuq qazlı içki", icon: "🥤", sizes: { "0.3 L": 1.50, "Banka 0.33 L": 2.50 } },
+      { id: "d6", brand: "sushi", category: "Sərin İçkilər", name: "Fanta", desc: "Soyuq qazlı içki", icon: "🥤", sizes: { "0.3 L": 1.50, "Banka 0.33 L": 2.50 } }
+    ];
+
+    const ALL_ITEMS = [...COFFEE_MENU, ...SUSHI_MENU];
+    const state = {
+      brand: "coffee",
+      category: "Hamısı",
+      search: "",
+      selectedSize: {}, // itemId -> sizeKey
+      cart: {} // "itemId|sizeKey" -> qty
+    };
+
+    // Init default selected size for every item
+    ALL_ITEMS.forEach(item => {
+      state.selectedSize[item.id] = Object.keys(item.sizes)[0];
+    });
+
+    function getBrandItems() {
+      return state.brand === "coffee" ? COFFEE_MENU : SUSHI_MENU;
+    }
+
+    function formatAZN(num) {
+      return Number(num || 0).toFixed(2) + " AZN";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
+    }
+
+    function applyBrandTheme() {
+      const isSushi = state.brand === "sushi";
+      document.body.classList.toggle("sushi-mode", isSushi);
+
+      const header = document.getElementById("siteHeader");
+      header.style.background = isSushi ? "rgba(243, 247, 244, 0.94)" : "rgba(250, 246, 240, 0.94)";
+
+      const logo = document.getElementById("brandLogo");
+      logo.style.background = isSushi
+        ? "linear-gradient(135deg, #217352, #113a29)"
+        : "linear-gradient(135deg, #c97f36, #7a4114)";
+
+      document.getElementById("brandTitle").textContent = isSushi ? "ZIBNOSHI" : "ZIBNOF Coffee";
+      document.getElementById("brandSubtitle").textContent = isSushi
+        ? "Suşi & Asiya Mətbəxi · Bütün qiymətlər AZN"
+        : "Rəqəmsal QR Menyu · Bütün qiymətlər AZN";
+
+      const tabCoffee = document.getElementById("tabCoffee");
+      const tabSushi = document.getElementById("tabSushi");
+      if (isSushi) {
+        tabSushi.className = "py-2 px-3 rounded-xl text-sm font-bold transition shadow-sm bg-white";
+        tabSushi.style.color = "var(--ink)";
+        tabCoffee.className = "py-2 px-3 rounded-xl text-sm font-bold transition";
+        tabCoffee.style.color = "var(--muted)";
+      } else {
+        tabCoffee.className = "py-2 px-3 rounded-xl text-sm font-bold transition shadow-sm bg-white";
+        tabCoffee.style.color = "var(--ink)";
+        tabSushi.className = "py-2 px-3 rounded-xl text-sm font-bold transition";
+        tabSushi.style.color = "var(--muted)";
+      }
+
+      const heroBanner = document.getElementById("heroBanner");
+      heroBanner.style.background = isSushi
+        ? "linear-gradient(135deg, #102a1f 0%, #24684b 100%)"
+        : "linear-gradient(135deg, #2b1d12 0%, #6e3d17 100%)";
+      document.getElementById("heroTitle").textContent = isSushi
+        ? "Setləri aydın görün, rahat seçin"
+        : "Ölçünü seçin, qiyməti dərhal görün";
+      document.getElementById("heroDesc").textContent = isSushi
+        ? "Bütün suşi setləri, rollar, isti yeməklər, salatlar və içkilər qiymətləri ilə buradadır."
+        : "Hər bir içki üçün S / M / L ölçüsünə toxunun və istəsəniz siyahıya əlavə edib kassada və ya WhatsApp-da göstərin.";
+      document.getElementById("heroEmoji").textContent = isSushi ? "🍣" : "☕";
+    }
+
+    function renderCategories() {
+      const items = getBrandItems();
+      const cats = ["Hamısı", ...new Set(items.map(i => i.category))];
+      if (!cats.includes(state.category)) state.category = "Hamısı";
+
+      const bar = document.getElementById("categoryBar");
+      bar.innerHTML = cats.map(cat => {
+        const active = cat === state.category;
+        return `<button type="button" data-cat="${cat}" class="cat-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${active ? "pill-active" : "bg-white"}" style="${active ? "" : "border-color: var(--line); color: var(--muted);"}">${cat}</button>`;
+      }).join("");
+
+      bar.querySelectorAll(".cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.category = btn.dataset.cat;
+          renderCategories();
+          renderMenu();
+        });
+      });
+    }
+
+    function renderMenu() {
+      const query = state.search.trim().toLowerCase();
+      const items = getBrandItems().filter(item => {
+        const matchesCat = state.category === "Hamısı" || item.category === state.category;
+        const matchesQuery = !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.desc.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      const list = document.getElementById("menuList");
+      const empty = document.getElementById("emptyState");
+
+      if (items.length === 0) {
+        list.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      // Group by category for clean headers when showing "Hamısı"
+      const grouped = {};
+      items.forEach(item => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      let html = "";
+      Object.keys(grouped).forEach(catName => {
+        if (state.category === "Hamısı") {
+          html += `<h3 class="text-xs font-extrabold uppercase tracking-wider pt-2 pb-1 px-1" style="color: var(--muted);">${catName}</h3>`;
+        }
+        grouped[catName].forEach(item => {
+          const sizeKeys = Object.keys(item.sizes);
+          const currentSize = state.selectedSize[item.id] || sizeKeys[0];
+          const price = item.sizes[currentSize];
+          const cartKey = `${item.id}|${currentSize}`;
+          const qty = state.cart[cartKey] || 0;
+
+          const sizeButtons = sizeKeys.length > 1
+            ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${sizeKeys.map(sz => {
+                const isSel = sz === currentSize;
+                return `<button type="button" data-item="${item.id}" data-size="${sz}" class="size-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isSel ? "size-btn-active" : "bg-stone-50"}" style="${isSel ? "" : "border-color: var(--line); color: var(--muted);"}">${sz} · ${item.sizes[sz].toFixed(2)}</button>`;
+              }).join("")}</div>`
+            : `<div class="mt-2 inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-stone-100" style="color: var(--muted);">${sizeKeys[0]}</div>`;
+
+          const actionControl = qty > 0
+            ? `<div class="flex items-center gap-1.5 rounded-xl p-1" style="background: var(--bg); border: 1px solid var(--line);">
+                 <button type="button" data-key="${cartKey}" data-delta="-1" class="qty-btn w-7 h-7 rounded-lg bg-white font-extrabold text-sm shadow-sm flex items-center justify-center" style="color: var(--ink);">−</button>
+                 <span class="w-5 text-center text-xs font-extrabold">${qty}</span>
+                 <button type="button" data-key="${cartKey}" data-delta="1" class="qty-btn w-7 h-7 rounded-lg btn-accent font-extrabold text-sm flex items-center justify-center">+</button>
+               </div>`
+            : `<button type="button" data-item="${item.id}" data-size="${currentSize}" class="add-btn btn-accent px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">+ Əlavə et</button>`;
+
+          html += `
+            <article class="rounded-2xl border bg-white p-3.5 shadow-sm" style="border-color: var(--line);">
+              <div class="flex items-start gap-3">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0" style="background: var(--bg);">
+                  ${item.icon}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <h4 class="font-bold text-sm leading-snug">${item.name}</h4>
+                    <span class="font-extrabold text-sm whitespace-nowrap shrink-0" style="color: var(--accent);">${formatAZN(price)}</span>
+                  </div>
+                  <p class="text-xs mt-0.5 leading-relaxed" style="color: var(--muted);">${item.desc}</p>
+                  <div class="flex items-end justify-between gap-2 mt-1">
+                    <div class="min-w-0 flex-1">${sizeButtons}</div>
+                    <div class="shrink-0 mt-2">${actionControl}</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        });
+      });
+
+      list.innerHTML = html;
+
+      list.querySelectorAll(".size-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedSize[btn.dataset.item] = btn.dataset.size;
+          renderMenu();
+        });
+      });
+      list.querySelectorAll(".add-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = `${btn.dataset.item}|${btn.dataset.size}`;
+          state.cart[key] = (state.cart[key] || 0) + 1;
+          updateCartUI();
+          renderMenu();
+        });
+      });
+      list.querySelectorAll(".qty-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          updateQty(btn.dataset.key, Number(btn.dataset.delta));
+        });
+      });
+    }
+
+    function updateQty(key, delta) {
+      const next = (state.cart[key] || 0) + delta;
+      if (next <= 0) {
+        delete state.cart[key];
+      } else {
+        state.cart[key] = next;
+      }
+      updateCartUI();
+      renderMenu();
+      renderCartModalItems();
+    }
+
+    function getCartSummary() {
+      let count = 0;
+      let total = 0;
+      const lines = [];
+      Object.keys(state.cart).forEach(key => {
+        const qty = state.cart[key];
+        const [itemId, sizeKey] = key.split("|");
+        const item = ALL_ITEMS.find(i => i.id === itemId);
+        if (!item || !item.sizes[sizeKey]) return;
+        const unit = item.sizes[sizeKey];
+        const lineTotal = unit * qty;
+        count += qty;
+        total += lineTotal;
+        lines.push({ key, item, sizeKey, qty, unit, lineTotal });
+      });
+      return { count, total, lines };
+    }
+
+    function buildOrderText(summary) {
+      const rows = summary.lines.map(l => `- ${l.qty}× ${l.item.name} (${l.sizeKey}) — ${formatAZN(l.lineTotal)}`);
+      return `Salam! QR-menyudan sifarişim:\n${rows.join("\n")}\n\nCəmi: ${formatAZN(summary.total)}`;
+    }
+
+    function updateCartUI() {
+      const summary = getCartSummary();
+      const bar = document.getElementById("cartBar");
+      document.getElementById("cartCountBadge").textContent = summary.count;
+      document.getElementById("cartTotalBar").textContent = formatAZN(summary.total);
+      document.getElementById("cartTotalModal").textContent = formatAZN(summary.total);
+
+      const waLink = document.getElementById("whatsappOrderLink");
+      waLink.href = `https://wa.me/994994908686?text=${encodeURIComponent(buildOrderText(summary))}`;
+
+      if (summary.count > 0) {
+        bar.classList.remove("hidden");
+      } else {
+        bar.classList.add("hidden");
+        document.getElementById("cartModal").classList.add("hidden");
+      }
+    }
+
+    function renderCartModalItems() {
+      const summary = getCartSummary();
+      const container = document.getElementById("cartItemsContainer");
+      if (summary.lines.length === 0) {
+        container.innerHTML = `<p class="text-sm text-center py-6" style="color: var(--muted);">Siyahı boşdur</p>`;
+        return;
+      }
+      container.innerHTML = summary.lines.map(l => `
+        <div class="flex items-center justify-between gap-3 rounded-xl border p-3" style="border-color: var(--line);">
+          <div class="min-w-0">
+            <p class="text-sm font-bold truncate">${l.item.name}</p>
+            <p class="text-xs" style="color: var(--muted);">${l.sizeKey} · ${formatAZN(l.unit)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1 rounded-lg border p-0.5" style="border-color: var(--line);">
+              <button type="button" data-key="${l.key}" data-delta="-1" class="modal-qty w-6 h-6 rounded-md bg-stone-100 font-bold text-xs flex items-center justify-center">−</button>
+              <span class="w-5 text-center text-xs font-extrabold">${l.qty}</span>
+              <button type="button" data-key="${l.key}" data-delta="1" class="modal-qty w-6 h-6 rounded-md btn-accent font-bold text-xs flex items-center justify-center">+</button>
+            </div>
+            <span class="text-xs font-extrabold w-16 text-right">${formatAZN(l.lineTotal)}</span>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll(".modal-qty").forEach(btn => {
+        btn.addEventListener("click", () => updateQty(btn.dataset.key, Number(btn.dataset.delta)));
+      });
+    }
+
+    // Event bindings
+    document.getElementById("tabCoffee").addEventListener("click", () => {
+      state.brand = "coffee";
+      state.category = "Hamısı";
+      applyBrandTheme();
+      renderCategories();
+      renderMenu();
+    });
+    document.getElementById("tabSushi").addEventListener("click", () => {
+      state.brand = "sushi";
+      state.category = "Hamısı";
+      applyBrandTheme();
+      renderCategories();
+      renderMenu();
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      clearSearchBtn.classList.toggle("hidden", !state.search);
+      renderMenu();
+    });
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      state.search = "";
+      clearSearchBtn.classList.add("hidden");
+      renderMenu();
+    });
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      state.search = "";
+      state.category = "Hamısı";
+      clearSearchBtn.classList.add("hidden");
+      renderCategories();
+      renderMenu();
+    });
+
+    document.getElementById("openCartBtn").addEventListener("click", () => {
+      renderCartModalItems();
+      document.getElementById("cartModal").classList.remove("hidden");
+    });
+    document.getElementById("closeCartBtn").addEventListener("click", () => {
+      document.getElementById("cartModal").classList.add("hidden");
+    });
+    document.getElementById("cartModal").addEventListener("click", (e) => {
+      if (e.target.id === "cartModal") {
+        document.getElementById("cartModal").classList.add("hidden");
+      }
+    });
+    document.getElementById("clearCartBtn").addEventListener("click", () => {
+      state.cart = {};
+      updateCartUI();
+      renderMenu();
+      showToast("Siyahı təmizləndi");
+    });
+    document.getElementById("copyOrderBtn").addEventListener("click", () => {
+      const text = buildOrderText(getCartSummary());
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Siyahı kopyalandı!");
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Siyahı kopyalandı!");
+      } catch (err) {
+        showToast("Kopyalama mümkün olmadı");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Initial render
+    applyBrandTheme();
+    renderCategories();
+    renderMenu();
+    updateCartUI();
+  </script>
+</body>
+</html>
